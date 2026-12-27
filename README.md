@@ -1,4 +1,4 @@
-# Leonida Account 0.5.0
+# Leonida Account 1.0
 
 ![Leonida Account: bank accounts for Jason and Lucia](images/01-cover.png)
 
@@ -6,9 +6,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.5.0 |
+| **Version** | 1.0 |
 | **Game** | GTA VI 1.0.2.1, offline story mode |
-| **Tested on** | VODKA 0.9.1, VISE 0.9.8, Vice Living 1.17, keyboard and Xbox controller |
+| **Tested on** | VODKA 0.9.2, VISE 1.1.0, Vice Living 1.22.1, keyboard and Xbox controller |
 | **Needs** | VISE 0.9.8 or newer, with its `scripts\lib` files |
 | **Works with** | Vice Living 1.13 or newer (pays from your account), Kerosene (not needed) |
 
@@ -24,17 +24,23 @@ The game limits how much money you can hold: $20,000 in your pocket, and a BuckM
 
 - **Separate accounts for Jason and Lucia,** stored in your story save. They go wherever your save goes.
 - **Banking at the teller.** Walk up to any bank teller and press the game's own **[F] BANK ACCOUNT** prompt. Cash only moves at a teller.
-- **A short, tidy menu:** three headings open their own lists.
+- **A short, tidy menu:** five headings open their own lists.
   - **QUICK:** one press, no amounts to pick: DEPOSIT ALL CASH, DEPOSIT ALL BUCKME (leaves $1), FILL POCKET (up to $20,000), FILL BUCKME (up to the limit). The list stays open, so you can press again.
   - **CASH AND BUCKME:** CASH TO ACCOUNT, ACCOUNT TO CASH, BUCKME TO ACCOUNT, ACCOUNT TO BUCKME, with amounts to pick. Each name says where the money goes.
-  - **ACCOUNT:** SEND TO LUCIA / SEND TO JASON, HISTORY, and BUCKME LIMIT (older VISE only).
+  - **LOAN** and **DONATE:** each asks before anything happens.
+  - **ACCOUNT:** SEND TO LUCIA / SEND TO JASON, HISTORY, START FRESH, and BUCKME LIMIT (older VISE only).
   - B always goes back one step.
 - **HISTORY:** your last 10 transactions, newest first, right in the teller menu, under a BACK row. Transactions are greyed and cannot be picked.
 - **Banks on the map:** a $ sign at the door of each bank branch (12 of them), in the colours of the game's shop signs. Like the game's own shops, a sign shows when you come near and stays out of the quick navigation. They have their own **Leonida Banks** filter row on the pause map.
-- **Small notices:** when a save loads, a small notice at the top right says the mod is ready. Notices come one at a time, go away by themselves and never take your controls.
+- **Notices:** 10 seconds after a save loads, a phone notification says the bank is there. Deposits, withdrawals, transfers, loans and what Vice Living takes from your account get one too, several in a row in one notification. They wait while the phone is in your hand, during missions and on a black screen. A few hints (no teller here, for example) come as a small box at the top right. None of them takes your controls.
 - **Waypoint to an open branch:** at a bank with no teller inside (closed, or no counter), a notice names the nearest branch that has one and puts your map waypoint (with its GPS route) there. It is taken off when you arrive. A waypoint you set yourself is never replaced.
 - **"Lucia sent you $500":** 20 seconds after you switch to the character who got the money, a phone notification with the bank's icon says so.
 - **Phone app:** the Leonida Account tile on the phone. *Balances* (both accounts, your pocket, BuckMe and its room left), *BuckMe* (move money between your account and BuckMe), *Send* (Jason to Lucia and back), *History* (the last 10 transactions, Left / Right switches the character) and the **nearest open bank**: press A (Space on the keyboard) for a GPS route, again to turn it off. The page names the buttons of what you play with: on the keyboard the arrows move, Space or Enter selects and Ctrl or Backspace goes back. No cash on the phone: that stays at the tellers. Transfers don't work during missions or while wanted. A red dot shows when money was sent to you (VISE 0.9.8). `PHONE_APP = false` in the script turns the app off.
+- **Interest:** every game day at 23:30 your account earns 2%, and up to 6% with donor titles (see below). On the part above $10,000,000 the rate is 1% lower. One payout for a new day, however many days a mission or a nap skipped, and at least 15 minutes of play between two. `INTEREST = false` in the script turns it off.
+- **Loans:** from $50,000 up to twice the money in your account, $5,000,000 at most, one at a time. The fee is 25%, paid back in 10 daily payments (at 23:30) from your bank account only, never from your pocket or BuckMe. Pay early whenever you like. If the account is short, interest stops and money coming in pays the overdue part first. No late fee, no visitors at night.
+- **Donations:** 24 very serious charities, from $5,000 to $10,000,000. What you give in all earns one of 40 titles, and each title raises your interest (4% at title 39, 6% at title 40).
+- **Messages:** charities write back, and every payout has a short summary. The last 20 are in the phone app, with a red dot for new ones.
+- **START FRESH** (under ACCOUNT): empties the bank in this save. For a new story that still shows the accounts of the one before it. It asks twice.
 - **KEEP IN POCKET** (under QUICK): pick how much stays in your pocket, the rest goes to your account.
 - **Vice Living link:** with Vice Living 1.13 or newer, what your pocket cash and BuckMe can't pay for is paid from your account, and business income BuckMe can't hold goes into it. See *With Vice Living* below.
 - **The game's own BuckMe limit:** with VISE 0.9.1 or newer, ACCOUNT TO BUCKME (and FILL BUCKME) asks the game how much more BuckMe holds and puts in exactly that. No limit to pick.
@@ -48,19 +54,19 @@ The game limits how much money you can hold: $20,000 in your pocket, and a BuckM
 
 ## Tested
 
-- **Port:** VODKA 0.9.1, game build 1.0.2.1.
-- **VISE:** 0.9.8 (earlier versions of the mod: 0.8.0 to 0.9.7).
-- **Vice Living:** 1.17 (with its `ViceLivingLink.asi`).
+- **Port:** VODKA 0.9.2, game build 1.0.2.1.
+- **VISE:** 0.9.10 and 1.1.0 (earlier versions of the mod: 0.8.0 to 0.9.9).
+- **Vice Living:** 1.21 and 1.22.1 (with its `ViceLivingLink.asi`).
 - **Story:** chapter 1 (before BuckMe opens) and chapter 2, as Jason and Lucia, at several banks.
 - **Controls:** keyboard and Xbox controller.
-- **Not tested yet:** chapters 3 and 4, and the higher BuckMe limits they unlock.
+- **Not tested in the game yet:** chapters 3 and 4 and the higher BuckMe limits they unlock, START FRESH, and paying a loan early.
 
 ## Requirements
 
 ![What you need and how to install](images/04-what-you-need.png)
 
 - GTA VI **1.0.2.1**, offline story mode.
-- **VISE 0.9.8 or newer,** with its `scripts\lib` files (`prompt_helpers`, `ui_kit`, `game_ui`). These come with VISE. This is the version 0.5.0 was tested with. Older versions may load the mod, but without the phone notification, the red dot and the safer BUCKME TO ACCOUNT.
+- **VISE 0.9.8 or newer,** with its `scripts\lib` files (`prompt_helpers`, `ui_kit`, `game_ui`). These come with VISE. Older versions may load the mod, but without the phone notification, the red dot and the safer BUCKME TO ACCOUNT.
 - **Optional: Vice Living 1.13 or newer** for the Vice Living link.
 
 ## Install
@@ -68,7 +74,7 @@ The game limits how much money you can hold: $20,000 in your pocket, and a BuckM
 1. Copy `scripts\leonida_account.luau` into your game's `scripts` folder.
 2. Copy `scripts\lib\leonida_list_menu.luau` into your game's `scripts\lib` folder.
 3. Copy the `scripts\leonida_account` folder (the pictures for the map signs, the map row and the phone app) into your game's `scripts` folder.
-4. Start the game. Your `vise.log` should show `[leonida] Leonida Account 0.5.0 loaded`.
+4. Start the game. Your `vise.log` should show `[leonida] Leonida Account 1.0 loaded`.
 5. Walk up to a bank teller, or open the app on your phone.
 
 Updating: copy the whole `scripts` folder over the old one. Your balances stay. If Vice Living's installer had added its link block to your old `leonida_account.luau`, the new file replaces it: since 0.4.0 the mod answers Vice Living by itself, and Vice Living's installer leaves it alone.
@@ -79,7 +85,7 @@ To uninstall, delete the two files and the `leonida_account` folder. Your balanc
 
 With [Vice Living](https://github.com/pictoe/vice-living) 1.13 or newer (and its `plugins\ViceLivingLink.asi`, which its Install.cmd puts in), the two mods work together over VISE's event bus. Nothing extra to install on this side.
 
-- **Paying:** when neither your pocket cash nor BuckMe can pay for something on its own (a home, a car, a business...), Vice Living takes what it can from them and your account pays the rest. A notice shows what was paid and your new balance.
+- **Paying:** when neither your pocket cash nor BuckMe can pay for something on its own (a home, a car, a business...), Vice Living takes what it can from them and your account pays the rest. A phone notification shows what was paid and your new balance.
 - **Income:** business income that BuckMe can't hold goes into your account instead of waiting. Set `income=bank` in Vice Living's `bank.ini` to send all of it there.
 - **Whose account:** always the character you are playing.
 - **HISTORY** shows these as *Vice Living -$...* and *Vice Living +$...*.
@@ -96,7 +102,7 @@ Open `leonida_account.luau` in a text editor. The settings are at the top. Savin
 - `SHOW_BANKS_ON_MAP`: set to `false` to hide the bank signs on the map.
 - `BANKS`: the bank branches (map signs, the no-teller notice and the waypoint). Add one with its position.
 - `GPS_TO_OPEN_BANK`: set to `false` for the notice only, with no waypoint. `GPS_MINUTES`: how long the waypoint stays at most.
-- `NOTICE_SIZE`: size of the small notices at the top right (`0.75` by default, `1` = as big as the teller panel).
+- `NOTICE_SIZE`: size of the small notices at the top right (`0.75` by default).
 - `TELLER_RANGE`, `NOTICE_SECONDS`, `HINT_SECONDS`, `MENU_SWITCH_DELAY`, `MENU_BACK_DELAY`, `USE_TEXT_KEYS`: see the notes next to each.
 
 ## Known limits
@@ -115,6 +121,8 @@ Open `leonida_account.luau` in a text editor. The settings are at the top. Savin
 
 Works with Vice Living 1.13 or newer (see *With Vice Living*), but doesn't need it.
 
+**Mods that raise the BuckMe limit:** expected to work with Leonida Account, but not tested. Keep big money in your Leonida account, not in BuckMe.
+
 ## Troubleshooting
 
 - No [F] prompt at a teller: press **CTRL + ALT + K** next to the teller and send the `[leonida] SCAN` lines from `vise.log`.
@@ -122,6 +130,17 @@ Works with Vice Living 1.13 or newer (see *With Vice Living*), but doesn't need 
 - Menus look mixed up after switching: set `MENU_SWITCH_DELAY = 0.25` (or `0.4`).
 
 ## Changes
+
+### 1.0
+- New: **interest** every game day at 23:30, **loans**, **donations** with 40 titles, and **messages**, at the teller and in the phone app.
+- New: **START FRESH** at the teller empties the bank in this save, for a new story.
+- New: phone notifications for deposits, withdrawals, transfers, loans and Vice Living payments, and at the start instead of the box at the top right. They wait until the phone is put away.
+- New: the phone app's sky follows the game's clock, with a picture for every hour.
+- New: faint drawings behind the phone app's pages, and your title under the balance.
+- Phone notifications stay 2 seconds longer.
+- New look: a new icon, and the phone app and the teller panel in its sunset colours.
+- Safer: the phone app gives its picture back only while the game is running, not while it is paused.
+- Accounts from earlier versions carry over. Interest starts at the first 23:30 after the update.
 
 ### 0.5.0
 - New: **the Leonida Account app on the phone:** balances, BuckMe transfers, sending money to the other character, the last 10 transactions, a one-press GPS route to the nearest open bank, and a red dot when money was sent to you. Cash stays at the tellers.
