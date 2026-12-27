@@ -208,6 +208,10 @@ Works with Vice Living 1.13 or newer (see *With Vice Living*), but doesn't need 
 - When a payment lands late (cash into an empty pocket), the balance is checked again 3 seconds later and the result goes to `vise.log`.
 - Your accounts from 0.1.0 (and the older "Banka Modu") carry over unchanged.
 
+## Support
+
+The mod is free and stays free. If you like my work and want to buy me a coffee: [buymeacoffee.com/wnonymoux](https://buymeacoffee.com/wnonymoux). It is never needed and unlocks nothing. Thank you!
+
 ## Credits & license
 
 MIT License, see `LICENSE`. `leonida_list_menu.luau` is a modified copy of VISE's `list_menu_helpers.luau`, and the panel and map signs use VISE's `ui_kit` and `game_ui` (VISE: MIT License, © 2026 letilav0). Bank positions: "GTA VI Landmarks Data" by gtadb.org and contributors (CC BY 4.0), as listed by Kerosene. See `THIRD-PARTY-NOTICES.md`.
