@@ -16,7 +16,7 @@ Back up your save before installing, and please report anything odd with your `v
 
 The game limits how much money you can hold: $20,000 in your pocket, and a BuckMe balance that grows with the story. Leonida Account gives each character their own account with no upper limit, so the money you make doesn't go to waste. You use it at real bank tellers and in an app on the phone, and it never breaks the game's own limits.
 
-![What it does](images/02-what-it-does.png)
+![New in 1.0: interest, loans, donations and messages](images/02-what-it-does.png)
 
 ## Features
 
@@ -36,6 +36,8 @@ The game limits how much money you can hold: $20,000 in your pocket, and a BuckM
 - **Waypoint to an open branch:** at a bank with no teller inside (closed, or no counter), a notice names the nearest branch that has one and puts your map waypoint (with its GPS route) there. It is taken off when you arrive. A waypoint you set yourself is never replaced.
 - **"Lucia sent you $500":** 20 seconds after you switch to the character who got the money, a phone notification with the bank's icon says so.
 - **Phone app:** the Leonida Account tile on the phone. *Balances* (both accounts, your pocket, BuckMe and its room left), *BuckMe* (move money between your account and BuckMe), *Send* (Jason to Lucia and back), *History* (the last 10 transactions, Left / Right switches the character) and the **nearest open bank**: press A (Space on the keyboard) for a GPS route, again to turn it off. The page names the buttons of what you play with: on the keyboard the arrows move, Space or Enter selects and Ctrl or Backspace goes back. No cash on the phone: that stays at the tellers. Transfers don't work during missions or while wanted. A red dot shows when money was sent to you (VISE 0.9.8). `PHONE_APP = false` in the script turns the app off.
+![The phone app's sky follows the game's clock](images/05-sky.png)
+
 - **Interest:** every game day at 23:30 your account earns 2%, and up to 6% with donor titles (see below). On the part above $10,000,000 the rate is 1% lower. One payout for a new day, however many days a mission or a nap skipped, and at least 15 minutes of play between two. `INTEREST = false` in the script turns it off.
 - **Loans:** from $50,000 up to twice the money in your account, $5,000,000 at most, one at a time. The fee is 25%, paid back in 10 daily payments (at 23:30) from your bank account only, never from your pocket or BuckMe. Pay early whenever you like. If the account is short, interest stops and money coming in pays the overdue part first. No late fee, no visitors at night.
 - **Donations:** 24 very serious charities, from $5,000 to $10,000,000. What you give in all earns one of 40 titles, and each title raises your interest (4% at title 39, 6% at title 40).
