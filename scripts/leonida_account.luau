@@ -1,5 +1,5 @@
 --!strict
--- Leonida Account v1.0 - banking at the bank teller's counter.
+-- Leonida Account v1.1 - banking at the bank teller's counter.
 -- Jason and Lucia each have their own account; balances live inside the story save.
 -- Walk up to a bank teller and the game's own prompt shows: [F] BANK ACCOUNT.
 -- Pressing it opens the game's list menu; a panel under your money (top right) shows
@@ -25,14 +25,14 @@ local BUCKME_LIMIT = 0
 -- The story's BuckMe limits, lowest first
 local BUCKME_TIERS = { 15000, 100000, 500000, 2000000 }
 local BUCKME_START = BUCKME_TIERS[1] -- automatic mode: start for a save with no limit yet
-local WALLET_CAP = 20000     -- the game's pocket cash limit
+local WALLET_CAP = 20000     -- the game's pocket cash limit (raised by itself with OPTIONAL BUCKME, see "limits" below)
 local TELLER_RANGE = 2.6     -- metres to the teller (behind the counter)
 -- Height of the [F] prompt on the teller (metres). Negative moves it down.
 -- Too high: try -0.4; too low: try -0.1 (saving the file applies it in game).
 local PROMPT_HEIGHT = -0.2
 local NOTICE_SECONDS = 3     -- seconds a result or error stays on the panel
 local HISTORY_ROWS = 10      -- transactions shown in the HISTORY list
-local VERSION = "1.0"
+local VERSION = "1.1"
 local ACCENT_CASH = { 126, 240, 176, 1 }   -- panel stripe in the cash lists (r, g, b, a)
 local ACCENT = { 255, 210, 77, 1 }           -- panel stripe everywhere else: the icon's gold
 local ACCENT_BUCKME = { 200, 160, 255, 1 } -- ... and in the BuckMe lists
@@ -74,7 +74,6 @@ local SHORT_NAMES: { [string]: string } = {
 }
 local SHORT_AREAS: { [string]: string } = { ["Downtown Vice City"] = "Downtown" }
 local SHOW_BANKS_ON_MAP = true   -- false: no bank signs on the map
-local BANK_MARK_COLOR = 0x1B1C1E  -- the $ on the sign: dark, as on the game's shop signs
 local BANK_ICON_SIZE = 1.0        -- bank sign size on the map and radar (0.5 .. 2.0)
 local TELLER_FROM_DOOR = 20      -- metres from the door: a teller nearer means the branch is open
 local CLOSED_HINT_DELAY = 1      -- seconds near the door before the notice
@@ -993,6 +992,7 @@ local function growPart() -- a function of its own: Luau allows 200 locals in on
         vise.log(string.format("[leonida] %s donated %s to %s, %s in all (title %d), account %s", NAMES[who] or who,
             money(c.price), c.name, money(donated[who]), level, money(accounts[who])))
         addHistory(who, "G", c.price) -- saves the messages too
+        Grow.did(who, "gave", c.price)
         return nil, c.price, text
     end
 
@@ -1198,7 +1198,7 @@ local function growPart() -- a function of its own: Luau allows 200 locals in on
     -------------------------------- notices
     -- What the player does with the account: one notice for all of it, a moment after the last
     -- one (minus: it was undone).
-    --   in  pocket  buckme  sent  loan  paid  mod (paid to another mod)  modin (got from it)
+    --   in  pocket  buckme  sent  gave  loan  paid  mod (paid to another mod)  modin (got from it)
     function Grow.did(who: string, what: string, amount: number)
         if movedBy ~= who then
             table.clear(moved)
@@ -1220,6 +1220,7 @@ local function growPart() -- a function of its own: Luau allows 200 locals in on
         if n("buckme") > 0 then table.insert(out, money(n("buckme")) .. " to BuckMe") end
         if #out > 0 then table.insert(t, table.concat(out, ", ") .. ".") end
         if n("sent") > 0 then table.insert(t, money(n("sent")) .. " sent to " .. (NAMES[otherOf(who) or ""] or "?") .. ".") end
+        if n("gave") > 0 then table.insert(t, money(n("gave")) .. " donated.") end
         if n("modin") > 0 then table.insert(t, money(n("modin")) .. " from " .. Grow.modName .. ".") end
         if n("mod") > 0 then table.insert(t, money(n("mod")) .. " paid to " .. Grow.modName .. ".") end
         if n("loan") > 0 then table.insert(t, money(n("loan")) .. " loan added.") end
@@ -1230,7 +1231,7 @@ local function growPart() -- a function of its own: Luau allows 200 locals in on
             if #t == 1 then return t[1] end
         end
         if #t == 0 then return nil end
-        local less = n("pocket") + n("buckme") + n("sent") + n("mod") + n("paid") > 0
+        local less = n("pocket") + n("buckme") + n("sent") + n("gave") + n("mod") + n("paid") > 0
         return table.concat(t, " ") .. " " .. money(accounts[who] or 0) .. (if less then " left" else "") .. " in your account."
     end
     -- The next notice for the character being played, or nil: from, text
@@ -1330,6 +1331,26 @@ function otherOf(who: string): string?
     return nil
 end
 
+-- limits: OPTIONAL BUCKME (LeonidaBuckMeLimit.asi, comes with this mod) raises what the pocket
+-- holds and says so every few seconds. When it goes quiet, the game's own $20,000 counts again.
+Grow.CASH_MORE = { 50000, 100000, 250000, 500000 }
+function Grow.pocketSaid(p: any)
+    local n = if type(p) == "table" and p.v == 1 then tonumber(p.pocket) else nil
+    if n and n >= 20000 and n <= 990000000 then Grow.pocket, Grow.pocketAt = math.floor(n), vise.time.clock() end
+end
+function Grow.checkPocket(now: number)
+    local cap = if Grow.pocket and now < Grow.pocketAt + 15 then Grow.pocket else 20000
+    if cap == WALLET_CAP then return end
+    vise.log("[leonida] the pocket holds up to " .. money(cap))
+    WALLET_CAP = cap
+    table.clear(AMOUNTS_CASH)
+    for _, a in { 100, 500, 1000, 2500, 5000, 10000, 20000 } do table.insert(AMOUNTS_CASH, a) end
+    for _, a in Grow.CASH_MORE do
+        if a <= cap then table.insert(AMOUNTS_CASH, a) end
+    end
+    table.insert(AMOUNTS_CASH, ALL)
+end
+
 local function walletRoom(): number
     return WALLET_CAP - (balance(WALLET) or WALLET_CAP)
 end
@@ -1371,7 +1392,7 @@ local SEND: Action = { text = "SEND", done = "Sent %s.", amounts = AMOUNTS_SEND,
 local HISTORY: Action = { text = "HISTORY", done = "", amounts = {}, isHistory = true,
     run = function(_who, _a) return nil, 0 end }
 
--- QUICK: one press, everything that fits (BuckMe keeps $1, the pocket holds $20,000,
+-- QUICK: one press, everything that fits (BuckMe keeps $1, the pocket holds WALLET_CAP,
 -- BuckMe stops at its limit). The list stays open, the result shows on the panel.
 local DEPOSIT_ALL_CASH: Action = { text = "DEPOSIT ALL CASH", done = "Deposited %s.", amounts = {}, instant = true, accent = "cash",
     short = "All cash", preview = function(_who) return balance(WALLET) or 0 end,
@@ -2163,7 +2184,8 @@ end
 -- On every save load (and at the start of the game): the mod is here, and how to use it.
 local INTRO_DELAY = 10
 local loadedAt = 0
-local introDone = false
+local introDone = true
+Grow.noticeAt = 0 -- no phone notification before this
 
 -- "Lucia sent you $500": the first time a character is played after money was sent to them.
 -- The game's own phone notification (VISE 0.9.7 and newer), else one of the mod's notices.
@@ -2201,6 +2223,8 @@ local function phoneNotice(body: string, from: string?, seconds: number?): boole
         0, cstr(from or "Leonida Account"), cstr(from or "Leonida Account"), cstr(body), 0, Phone.icon() or 0, (seconds or PHONE_SECONDS) * 1000)
     if ok and type(id) == "number" and id > 0 then
         vise.log("[leonida] phone notification " .. tostring(id) .. ": " .. body)
+        -- The next one only when this one is gone: two at once could leave one stuck on the screen
+        Grow.noticeAt = vise.time.clock() + (seconds or PHONE_SECONDS) + 2
         return true
     end
     vise.log("[leonida] phone notification not available, using a notice: " .. tostring(id))
@@ -2226,21 +2250,31 @@ local function checkNews(now: number)
     if not Phone.shown then Phone.dots[who] = true end -- red dot on the app until it is opened
 end
 
--- On every save load (and at the start of the game): the mod is here, and how to use it.
+-- Once, for a player who is new to the mod: it is here, and how to use it. Kept in the script's
+-- own storage, so a new story doesn't bring it back: "waiting" until it was shown, then "shown".
+-- A save that already has accounts belongs to somebody who knows the mod.
+function Grow.isNew(payload: string?): boolean
+    local ok, was = pcall(function() return vise.storage.get("intro") end)
+    if ok and was == "waiting" then return true end
+    if ok and was == "shown" then return false end
+    local new = payload == nil or payload == ""
+    pcall(function() vise.storage.set("intro", if new then "waiting" else "shown") end)
+    return new
+end
 local function checkIntro(now: number)
-    if introDone or not ready or now < loadedAt + INTRO_DELAY or not canNotify(now) then return end
+    if introDone or not ready or now < loadedAt + INTRO_DELAY or now < Grow.noticeAt or not canNotify(now) then return end
     introDone = true
+    pcall(function() vise.storage.set("intro", "shown") end)
     if not phoneNotice(INTRO, nil, INTRO_SECONDS) then showHint(INTRO) end
 end
 
 -- The daily summary, charities writing back, what was done with the account: one at a time,
 -- not while the bank or the phone is open.
-local nextNoticeAt = 0
 local function checkNotices(now: number)
-    if now < nextNoticeAt or not canNotify(now) then return end
+    if now < Grow.noticeAt or not canNotify(now) then return end
     local from, body = Grow.nextNotice(now, whoAmI())
     if body == nil then return end
-    nextNoticeAt = now + 3
+    Grow.noticeAt = now + 3
     if not phoneNotice(body, from) then
         showHint(if from == "Leonida Account" then body else (from or "") .. ": " .. body)
     end
@@ -2387,21 +2421,53 @@ local function checkClosedBranch(now: number)
         if other then (if routed then ", waypoint to " else ", nearest ") .. other.name .. ", " .. other.area else ""))
 end
 
--- Bank signs on the map (the game's own bank icon), through VISE's game UI library.
+-- Bank signs on the map, through VISE's game UI library: a pin of its own for every bank.
 -- Put again after each save load. If the library or the map support is missing, the
 -- mod works on without them.
 local GameUI: any = nil
-local bankStyle: number? = nil
 local bankRow: number? = nil
 local bankBlips: { number } = {}
 local blipsWanted = false
-local BANK_SPRITE = 0x8A7166BC -- the game's bank sign
-local BLIP_STYLE_STORE = 0xFF09764C -- joaat("blip_style_store")
-local bankParent = "safehouse"
+-- By bank name: the picture in scripts\leonida_account, then the style once it is made
+Grow.pins = {
+    ["Fleeca"] = "pin_fleeca", ["Payline Loans"] = "pin_payline", ["Lombank"] = "pin_lombank",
+    ["Leonida National Bank"] = "pin_national", ["Gibson Brothers Bank"] = "pin_gibson",
+    ["Druthers State Bank"] = "pin_druthers",
+}
+Grow.pinStyles = {} :: { [string]: number }
 local function removeBankBlips()
     if GameUI == nil then return end
     for _, id in bankBlips do pcall(GameUI.map.remove_blip, id) end
     table.clear(bankBlips)
+end
+-- The style of a bank's sign: its pin; without custom pictures, the game's own bank sign.
+local function bankStyle(bankName: string): number?
+    local file = Grow.pins[bankName] or "pin_national" -- a bank added to the list by hand
+    if Grow.pinStyles[file] then return Grow.pinStyles[file] end
+    local sok, sprite, swhy = pcall(GameUI.map.sprite, "leonida_" .. file,
+        { image = "leonida_account/" .. file .. ".png", shape = "pin", fit = "cover", rim = 7, rim_color = 0xFFFFFF })
+    local pinned = sok and type(sprite) == "number"
+    if not pinned then
+        vise.log("[leonida] " .. file .. " not made, bank sign instead: " .. tostring(if sok then swhy else sprite))
+    end
+    -- Parent "store" (as Vice Living's businesses): like the game's own shops, the signs show
+    -- when you come near and stay out of the quick navigation. If the game doesn't take it,
+    -- the default parent (safehouse).
+    local look: any = { parent = 0xFF09764C, -- joaat("blip_style_store")
+        sprite = if pinned then sprite else 0x8A7166BC, -- the game's bank sign
+        sprite_color = if pinned then 0xFFFFFF else 0x1B1C1E, size = BANK_ICON_SIZE, category = bankRow }
+    local ok, style, why = pcall(GameUI.map.style, "leonida_" .. file, look)
+    if not ok or type(style) ~= "number" then
+        vise.log("[leonida] store look not taken for " .. file .. ": " .. tostring(if ok then why else style))
+        look.parent = nil
+        ok, style, why = pcall(GameUI.map.style, "leonida_" .. file, look)
+    end
+    if not ok or type(style) ~= "number" then
+        vise.log("[leonida] no map sign for " .. bankName .. " (style): " .. tostring(if ok then why else style))
+        return nil
+    end
+    Grow.pinStyles[file] = style
+    return style
 end
 local function placeBankBlips()
     blipsWanted = false
@@ -2416,65 +2482,36 @@ local function placeBankBlips()
         GameUI = lib
     end
     removeBankBlips()
-    if bankStyle == nil then
-        -- Our own filter row on the pause map ("Leonida Banks", with a bank picture).
-        -- Without the picture, a plain row; without rows, plain signs.
-        if bankRow == nil then
-            local rok, row, rwhy = pcall(GameUI.map.row, "leonida_banks",
-                { label = "Leonida Banks", image = "leonida_account/bank_row.png", glyph = true })
-            if not (rok and type(row) == "number") then
-                vise.log("[leonida] map row picture not taken: " .. tostring(if rok then rwhy else row))
-                rok, row, rwhy = pcall(GameUI.map.row, "leonida_banks", { label = "Leonida Banks" })
-            end
-            if rok and type(row) == "number" then
-                bankRow = row
-            else
-                vise.log("[leonida] no map row for the bank signs: " .. tostring(if rok then rwhy else row))
-            end
+    -- Our own filter row on the pause map ("Leonida Banks", with a bank picture in colour).
+    -- Without the picture, a plain row; without rows, plain signs.
+    if bankRow == nil then
+        local rok, row, rwhy = pcall(GameUI.map.row, "leonida_banks",
+            { label = "Leonida Banks", image = "leonida_account/bank_row.png" })
+        if not (rok and type(row) == "number") then
+            vise.log("[leonida] map row picture not taken: " .. tostring(if rok then rwhy else row))
+            rok, row, rwhy = pcall(GameUI.map.row, "leonida_banks", { label = "Leonida Banks" })
         end
-        -- Parent "store" (as Vice Living's businesses): like the game's own shops, the
-        -- signs show when you come near and stay out of the quick navigation. If the
-        -- game doesn't take it, the default parent (safehouse).
-        -- The sign: a $ (our picture) on the game's own plate, in the store colours.
-        -- Without custom pictures, the game's bank sign.
-        local mark = BANK_SPRITE
-        local sok, dollar, swhy = pcall(GameUI.map.sprite, "leonida_dollar",
-            { image = "leonida_account/dollar.png", frame = "bank" })
-        if sok and type(dollar) == "number" then
-            mark = dollar
+        if rok and type(row) == "number" then
+            bankRow = row
         else
-            vise.log("[leonida] $ sign not made, bank sign instead: " .. tostring(if sok then swhy else dollar))
+            vise.log("[leonida] no map row for the bank signs: " .. tostring(if rok then rwhy else row))
         end
-        local look = { parent = BLIP_STYLE_STORE, sprite = mark, sprite_color = BANK_MARK_COLOR,
-            size = BANK_ICON_SIZE, category = bankRow }
-        local ok, style, why = pcall(GameUI.map.style, "leonida_bank", look)
-        if not ok or type(style) ~= "number" then
-            vise.log("[leonida] store look not taken, plain bank signs: " .. tostring(if ok then why else style))
-            look.parent = nil
-            ok, style, why = pcall(GameUI.map.style, "leonida_bank", look)
-        else
-            bankParent = "store"
-        end
-        if not ok or type(style) ~= "number" then
-            vise.log("[leonida] no bank signs on the map (style): " .. tostring(if ok then why else style))
-            SHOW_BANKS_ON_MAP = false
-            return
-        end
-        bankStyle = style
     end
     local placed = 0
     for _, b in BANKS do
+        local style = bankStyle(b.name)
+        if style == nil then continue end
         local ok, id, why = pcall(GameUI.map.blip, { x = b.x, y = b.y, z = b.z },
-            { style = bankStyle, text = (SHORT_NAMES[b.name] or b.name) .. ", " .. (SHORT_AREAS[b.area] or b.area) })
+            { style = style, text = (SHORT_NAMES[b.name] or b.name) .. ", " .. (SHORT_AREAS[b.area] or b.area) })
         if ok and type(id) == "number" then
             table.insert(bankBlips, id)
             placed += 1
-        elseif placed == 0 then
+        else
             vise.log("[leonida] bank sign not placed: " .. tostring(if ok then why else id))
         end
     end
     vise.log("[leonida] bank signs on the map: " .. tostring(placed) .. " of " .. tostring(#BANKS)
-        .. (if bankRow then " (row Leonida Banks" else " (no own row") .. ", " .. bankParent .. " look)")
+        .. (if bankRow then " (row Leonida Banks)" else " (no own row)"))
 end
 
 ------------------------------------------------------------------ link (Vice Living)
@@ -2497,6 +2534,7 @@ do
         vise.events.on("leonida_account.hello", function(_p: any)
             if #linkQueue < 32 then table.insert(linkQueue, { hello = true }) end
         end)
+        vise.events.on("leonida_account.limits", function(p: any) Grow.pocketSaid(p) end)
         vise.events.on("leonida_account.request", function(p: any)
             if type(p) == "table" and #linkQueue < 32 then table.insert(linkQueue, p) end
         end)
@@ -2620,6 +2658,8 @@ local function phoneApp() -- a function of its own: Luau allows 200 locals in on
     local tile: number? = nil
     local nextTry, saidWhy = 0, false
     local openedAt, blockFor = 0, 0
+    local UNREAD_SECONDS = 6    -- how long the page that says so stays when the save can't be read
+    local unreadSince: number? = nil
     local shownWho: string? = nil   -- whose transactions HISTORY lists
     local trail: { any } = {}       -- the open pages, home first: { id, row }
     local page: any = nil           -- what the page says, read again twice a second
@@ -2743,6 +2783,7 @@ local function phoneApp() -- a function of its own: Luau allows 200 locals in on
     local function open(now: number)
         Phone.shown = true
         openedAt, nextRead, page, shownWho, said = now, 0, nil, nil, nil
+        unreadSince = nil
         trail = { { id = "home", row = 1 } }
         rt.settle = nil -- opened again before the last picture was let go: use it again
         for name in BUTTONS do held[name] = math.huge end -- a button still down is no press here
@@ -2884,7 +2925,13 @@ local function phoneApp() -- a function of its own: Luau allows 200 locals in on
         end
         local function text(words: string) table.insert(p.items, { kind = "text", text = words }) end
         local function bar(part: number, color: any) table.insert(p.items, { kind = "bar", part = math.clamp(part, 0, 1), color = color }) end
-        if not ready then p.message = "Load a story save first." return end
+        if not ready then
+            -- Grow.saveWhy: VISE has no story save to give on this port (or not yet)
+            p.message = (if Grow.saveWhy then "VISE can't read story saves on this version of your PC port, so your accounts can't be shown."
+                else "Your accounts couldn't be read from this save. Try loading it again.")
+                .. " Nothing was changed. This app closes by itself."
+            return
+        end
         if who == nil or NAMES[who] == nil then p.message = "Not available for this character." return end
         local name = NAMES[who]
         local other = otherOf(who)
@@ -3224,6 +3271,15 @@ local function phoneApp() -- a function of its own: Luau allows 200 locals in on
         end
         if not isOpen then return Phone.close("phone put away") end
         hold()
+        -- Without a save there is nothing to do here: never keep the phone's buttons for long,
+        -- also where this app can't read the back button
+        if ready then
+            unreadSince = nil
+        elseif unreadSince == nil then
+            unreadSince = now
+        elseif now - unreadSince >= UNREAD_SECONDS then
+            return Phone.close("no story save: " .. tostring(Grow.saveWhy or "not_read"))
+        end
         if said and now >= said.untilAt then said = nil end
         if pressed("back", now) then
             if #trail <= 1 then return Phone.close("back") end
@@ -3309,6 +3365,7 @@ vise.on_tick(function(_dt: number)
     if type(gen) == "number" and gen ~= generation then
         generation = gen
         ready = err ~= "not_read"
+        Grow.wasReady = false
         decode(payload)
         unsaved = false -- a newly loaded save replaces anything not saved yet
         loadedAt = vise.time.clock()
@@ -3316,7 +3373,7 @@ vise.on_tick(function(_dt: number)
         resetNoTeller()
         stopRoute()
         table.clear(linkQueue) -- asked about the save before this one
-        introDone = false
+        introDone = not (ready and Grow.isNew(payload))
         blipsWanted = ready
         table.clear(lateChecks)
         table.clear(watches)
@@ -3339,8 +3396,13 @@ vise.on_tick(function(_dt: number)
             end
         end
     elseif type(gen) ~= "number" then
+        if ready then Grow.wasReady = true end
         ready = false
+    elseif Grow.wasReady then -- readable again, and still the same save: go on with it
+        ready = true
     end
+    if ready then Grow.wasReady = false end
+    Grow.saveWhy = if type(gen) == "number" then nil else tostring(payload)
 
     Grow.collect()
     menuTick()
@@ -3384,6 +3446,7 @@ vise.on_tick(function(_dt: number)
     local now = vise.time.clock()
     if now >= nextScan then
         nextScan = now + 0.5
+        Grow.checkPocket(now)
         updateQuiet()
         scan()
         checkIntro(now)
