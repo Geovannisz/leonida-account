@@ -77,7 +77,7 @@ The game limits how much money you can hold: $20,000 in your pocket, and a BuckM
 
 ## Language
 
-The script reads the game language at startup. Restart the game after changing languages. English is the fallback. Translation drafts cover Brazilian and European Portuguese, European and Latin American Spanish, French, German, Italian, Polish, Russian, Japanese, Korean, and Simplified and Traditional Chinese. Leonida Exchange is optional.
+The script checks the game language once a second during gameplay, including after a save loads. Reopen the teller menu if it closes during a language change. English is the fallback. Translation drafts cover Brazilian and European Portuguese, European and Latin American Spanish, French, German, Italian, Polish, Russian, Japanese, Korean, and Simplified and Traditional Chinese. Leonida Exchange is optional.
 
 For contributors, the English text is the lookup key in each `scripts/lib/leonida_lang_*.luau` file. Keep numbered fields such as `{1}` and `{2}` with the right values when changing word order. Preserve printf fields in order. Run `python tests/localization.py` with the Luau CLI on PATH. Please also check glyphs, wrapping, teller labels and notifications in game.
 

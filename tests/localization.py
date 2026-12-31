@@ -25,13 +25,34 @@ local vise = {
     on_tick = function(cb) calls.tick = cb end,
 }
 local function require(name)
-    if name == "leonida_locale" then return translate end
+    if name == "leonida_locale" then return localeModule end
     if name == "ui_kit" then error("optional") end
     if name == catalogName then return catalog end
     return {}
 end
 """
 checks = """
+local now = 3
+vise.time.clock = function() return now end
+local function switch(id)
+    language = id
+    calls.tick(0.016)
+    now += 2
+end
+switch(0x08659ED8)
+assert(T("Balances") == "Balances")
+switch(initialLanguage)
+assert(T("Balances") == (catalog.Balances or "Balances"))
+assert(DEPOSIT_CASH.text == T("CASH TO ACCOUNT"))
+assert(Grow.titleName(0) == T("Professional Cheapskate"))
+assert(Grow.BORROW.empty == Grow.LOAN_NONE)
+if catalogName == "leonida_lang_pt_BR" then
+    assert(T("Balances") == "Saldo")
+    switch(0x08659ED8)
+    assert(Grow.titleName(0) == "Professional Cheapskate" and DEPOSIT_CASH.text == "CASH TO ACCOUNT")
+    switch(0xBCC4F740)
+    assert(T("Balances") == "Saldo")
+end
 local who = "0xFBF1DAE41545B75D"
 accounts[who] = 1200
 for _, code in {"i.5.12.1193.3","t.2","s.500","l.200.25","f","o.45.10","c.1"} do
@@ -69,13 +90,21 @@ def run(path, tag):
             if "buckme" in key.lower():
                 assert "BuckMe" in value, (tag,key,value)
     app = source.replace("    function Grow.inbox", "    Grow.testWords = words\n    function Grow.inbox")
-    prefix = "local translate, language\nlocal catalogName = 'leonida_lang_" + tag + "'\n"
+    # Exercise the real tick up to the first call into story save storage.
+    marker = "    local gen, payload, err = vise.gameui.save_get(SAVE_NAME)"
+    assert marker in app
+    app = app.replace(marker, "    if true then return end\n" + marker)
+    prefix = "local localeModule, language\nlocal catalogName = 'leonida_lang_" + tag + "'\n"
     prefix += "local catalog = (function()\n"+catalog+"\nend)()\n"
     prefix += locale[locale.index("local function localeHash"):locale.index("local byHash")]
     prefix += "language = localeHash('" + tag.lower().replace("_","-") + "')\n"
-    code = prefix + fixture + "translate = (function()\n"+locale+"\nend)()\n"
+    code = prefix + fixture + "localeModule = (function()\n"+locale+"\nend)()\n"
+    code += 'local translate = localeModule.text\n'
+    code += 'assert(translate("Balances") == "Balances")\n'
+    code += 'localeModule.refresh(0)\n'
     code += 'assert(translate("Balances") == (catalog.Balances or "Balances"))\n'
     code += 'assert(translate("Missing {1}", "50%") == "Missing 50%")\n'
+    code += 'local initialLanguage = language; language = 0x08659ED8; localeModule.refresh(2); assert(translate("Balances") == "Balances")\n'
     code += app + "\n" + checks
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / "check.luau"

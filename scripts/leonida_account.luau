@@ -100,7 +100,8 @@ local PHONE_APP = true        -- false: no Leonida Account app on the phone
 local NEWS_DELAY = 20         -- seconds after a character change (or a save load) before "Lucia sent you $500"
 
 ------------------------------------------------------------------ constants
-local T = require("leonida_locale")
+local Locale = require("leonida_locale")
+local T = Locale.text
 local ListMenu = require("leonida_list_menu")
 local Prompt = require("prompt_helpers")
 -- VISE's UI kit, for the panel. If it can't load, the mod still works and shows subtitles.
@@ -1014,7 +1015,21 @@ local function growPart() -- a function of its own: Luau allows 200 locals in on
         if limit > 0 and table.find(out, limit) == nil then table.insert(out, limit) end
         return out
     end
-    Grow.LOAN_NONE = T("Loans start at ") .. money(LOAN_STEP) .. T(". Put at least ") .. money(LOAN_STEP / 2) .. T(" in your account first.")
+    -- These lists are built once. Keep their original keys across language switches.
+    local labels = {}
+    local function bind(row, field)
+        table.insert(labels, {row, field, row[field]})
+    end
+    for _, c in CHARITIES do bind(c, 3) bind(c, 4) end
+    for _, title in TITLES do bind(title, 2) end
+    for _, list in Grow.LISTS do bind(list, 1) end
+    Grow.bindLabel = bind
+    function Grow.refreshLabels()
+        for _, label in labels do label[1][label[2]] = T(label[3]) end
+        FIRST_TITLE = T("Professional Cheapskate")
+        Grow.LOAN_NONE = T("Loans start at ") .. money(LOAN_STEP) .. T(". Put at least ") .. money(LOAN_STEP / 2) .. T(" in your account first.")
+    end
+    Grow.refreshLabels()
     Grow.FEE, Grow.DAYS, Grow.LOAN_MAX = LOAN_FEE, LOAN_DAYS, LOAN_MAX
 
     function Grow.borrow(who: string, amount: number): (string?, number, ...string)
@@ -1535,6 +1550,15 @@ do
     table.insert(GROUPS[3].items, fresh)
     table.insert(GROUPS, 3, { text = T("LOAN"), accent = "buckme", info = loanInfo, items = { Grow.BORROW, Grow.PAY_ONE, Grow.PAY_OFF } })
     table.insert(GROUPS, 4, { text = T("DONATE"), info = donorInfo, items = Grow.GIVE })
+end
+
+for _, group in GROUPS do
+    Grow.bindLabel(group, "text")
+    for _, action in group.items do
+        for _, field in {"text", "done", "short"} do
+            if action[field] then Grow.bindLabel(action, field) end
+        end
+    end
 end
 
 -- The headings and actions shown to this character, in menu order (empty headings left out).
@@ -3362,6 +3386,21 @@ if type(vise.on_unload) == "function" then
 end
 
 vise.on_tick(function(_dt: number)
+    if Locale.refresh(vise.time.clock()) then
+        Grow.refreshLabels()
+        Grow.BORROW.empty = Grow.LOAN_NONE
+        for i, list in Grow.LISTS do Grow.GIVE[i].text = string.upper(list[1]) end
+        MSG_UNREADABLE = T("Couldn't read your balance. Nothing moved.")
+        MSG_REFUSED = T("The game didn't accept the transaction. Nothing moved.")
+        MSG_SAVE = T("Couldn't write to your save. Nothing moved.")
+        MSG_BUCKME_EMPTY = T("Your BuckMe is empty. Deposit some cash at an ATM first.")
+        MSG_BUCKME_NOTHING = T("Your BuckMe is empty. Nothing to move.")
+        MSG_BUCKME_LAST = T("Only $1 is left in BuckMe. It has to stay there.")
+        MSG_DEBIT_WAIT = T("One moment, BuckMe is still busy with the last transfer.")
+        INTRO = T("Open the bank app on your phone, or walk up to any bank teller.")
+        if menu then closeMenu() end
+        dropPrompt()
+    end
     local gen, payload, err = vise.gameui.save_get(SAVE_NAME)
     if type(gen) == "number" and gen ~= generation then
         generation = gen

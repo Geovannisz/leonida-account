@@ -1,4 +1,3 @@
--- Select once per script load so cached teller labels and phone text use the same language.
 -- 1.0.2.1: GET_CURRENT_LANGUAGE returns the game's 32-bit locale key.
 -- The engine hashes the lowercase locale tag and can fall back to its base tag.
 local variants = {
@@ -36,18 +35,37 @@ for tag, aliases in variants do
 end
 
 
-local ok, key = pcall(function()
-    return vise.native.call("LOCALIZATION::GET_CURRENT_LANGUAGE", "->u32")
-end)
-local tag = if ok and type(key) == "number" then byHash[bit32.band(key, 0xFFFFFFFF)] else nil
+-- The engine can report English before story mode has initialized.
+local Locale = {}
+local current = "en"
+local nextCheck = 0
 local messages: {[string]: string} = {}
-if tag and tag ~= "en" then
-    local loaded, data = pcall(require, "leonida_lang_" .. tag:gsub("-", "_"))
-    if loaded and type(data) == "table" then messages = data end
+local warned = false
+
+function Locale.refresh(now: number): boolean
+    if now < nextCheck then return false end
+    nextCheck = now + 1
+    local ok, key = pcall(vise.native.call, "LOCALIZATION::GET_CURRENT_LANGUAGE", "->u32")
+    if not ok or type(key) ~= "number" then return false end
+    local tag = byHash[bit32.band(key, 0xFFFFFFFF)] or "en"
+    if tag == current then return false end
+    local data = {}
+    if tag ~= "en" then
+        local loaded, catalog = pcall(require, "leonida_lang_" .. tag:gsub("-", "_"))
+        if not loaded or type(catalog) ~= "table" then
+            if not warned then vise.log("[leonida] missing catalog " .. tag .. ": " .. tostring(catalog)) end
+            warned = true
+            return false
+        end
+        data = catalog
+    end
+    messages, current, warned = data, tag, false
+    vise.log(string.format("[leonida] game language 0x%08X -> %s", key, tag))
+    return true
 end
 
 -- Numbered fields let translations move the amount or character name.
-return function(english: string, ...: any): string
+function Locale.text(english: string, ...: any): string
     local text = messages[english] or english
     if select("#", ...) == 0 then return text end
     local values = {...}
@@ -55,3 +73,5 @@ return function(english: string, ...: any): string
         return tostring(values[tonumber(index)])
     end))
 end
+
+return Locale
