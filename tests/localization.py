@@ -51,6 +51,10 @@ if catalogName == "leonida_lang_pt_BR" then
     switch(0x08659ED8)
     assert(Grow.titleName(0) == "Professional Cheapskate" and DEPOSIT_CASH.text == "CASH TO ACCOUNT")
     switch(0xBCC4F740)
+    local requested = ""
+    localeModule.prepareGlyphs({need_text = function(chars) requested = chars end})
+    assert(requested:find("Ó") and requested:find("ç") and requested:find("ã"))
+    assert(T("NEAREST OPEN BANK"):find("PRÓXIMO"))
     assert(T("Balances") == "Saldo")
 end
 local who = "0xFBF1DAE41545B75D"
