@@ -64,6 +64,23 @@ function Locale.refresh(now: number): boolean
     return true
 end
 
+-- Request the whole alphabet together, before the first phone frame.
+-- Otherwise each newly visited page can cause the supplemental atlas to repack.
+function Locale.prepareGlyphs(draw)
+    if not draw or type(draw.need_text) ~= "function" then return end
+    local seen, chars = {}, {}
+    for _, text in messages do
+        for ch in text:gmatch("[\194-\244][\128-\191]+") do
+            if not seen[ch] then
+                seen[ch] = true
+                table.insert(chars, ch)
+            end
+        end
+    end
+    table.sort(chars)
+    if #chars > 0 then draw.need_text(table.concat(chars)) end
+end
+
 -- Numbered fields let translations move the amount or character name.
 function Locale.text(english: string, ...: any): string
     local text = messages[english] or english

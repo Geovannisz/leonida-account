@@ -3387,6 +3387,7 @@ end
 
 vise.on_tick(function(_dt: number)
     if Locale.refresh(vise.time.clock()) then
+        if UI then pcall(Locale.prepareGlyphs, UI.draw) end
         Grow.refreshLabels()
         Grow.BORROW.empty = Grow.LOAN_NONE
         for i, list in Grow.LISTS do Grow.GIVE[i].text = string.upper(list[1]) end
